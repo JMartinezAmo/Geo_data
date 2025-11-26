@@ -197,13 +197,21 @@ class PostalCodeRecord(BaseModel):
         Returns:
             Diccionario con todos los campos del registro
         """
+        # Con use_enum_values=True, los enums ya son strings
+        # Pero usamos .value si es enum, o el valor directo si ya es string
+        quality_flag_value = (
+            self.quality_flag.value
+            if isinstance(self.quality_flag, Enum)
+            else self.quality_flag
+        )
+
         return {
             'postal_code': self.postal_code,
             'metric_key': self.metric_key,
             'metric_value': self.metric_value,
             'year': self.year,
             'source_tag': self.source_tag,
-            'quality_flag': self.quality_flag.value,
+            'quality_flag': quality_flag_value,
             'country_code': self.country_code,
             'metadata': self.metadata,
             'created_at': self.created_at

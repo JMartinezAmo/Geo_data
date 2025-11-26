@@ -242,6 +242,8 @@ class GeoConnector(BaseConnector):
         Crea geometrías dummy para testing.
 
         Genera polígonos/líneas sintéticas distribuidas por España.
+        Las geometrías se crean en una cuadrícula ordenada para asegurar
+        solapamiento entre códigos postales y secciones censales.
 
         Returns:
             GeoDataFrame con geometrías sintéticas
@@ -252,51 +254,77 @@ class GeoConnector(BaseConnector):
         self.logger.info(f"Generando geometrías dummy para {self.geo_type}...")
 
         if self.geo_type == "postal_codes":
-            # Crear grid de códigos postales ficticios
-            num_cps = 50
+            # Crear grid de códigos postales ficticios en Madrid
+            # Área centrada en Madrid: lon ~-3.7, lat ~40.4
+            # Crear grid de 5x5 = 25 códigos postales
+            num_cols = 5
+            num_rows = 5
             data = []
 
-            for i in range(num_cps):
-                # Coordenadas aleatorias en España
-                lon_min = np.random.uniform(-9.0, 2.5)
-                lat_min = np.random.uniform(36.0, 43.0)
+            center_lon = -3.7
+            center_lat = 40.4
+            cp_size = 0.1  # ~10km por lado
 
-                # Polígono de ~10km x 10km (aprox 0.1 grados)
-                polygon = box(
-                    lon_min,
-                    lat_min,
-                    lon_min + 0.1,
-                    lat_min + 0.1
-                )
+            for row in range(num_rows):
+                for col in range(num_cols):
+                    lon_min = center_lon + (col * cp_size) - (num_cols * cp_size / 2)
+                    lat_min = center_lat + (row * cp_size) - (num_rows * cp_size / 2)
 
-                data.append({
-                    'postal_code': f"{28000 + i:05d}",  # CPs ficticios Madrid
-                    'geometry': polygon
-                })
+                    polygon = box(
+                        lon_min,
+                        lat_min,
+                        lon_min + cp_size,
+                        lat_min + cp_size
+                    )
+
+                    cp_index = row * num_cols + col
+                    data.append({
+                        'postal_code': f"{28000 + cp_index:05d}",
+                        'geometry': polygon
+                    })
 
             gdf = gpd.GeoDataFrame(data, crs="EPSG:4326")
 
         elif self.geo_type == "census_sections":
-            # Crear secciones censales ficticias (más pequeñas que CPs)
-            num_sections = 100
+            # Crear secciones censales ficticias dentro del área de CPs
+            # Cada CP tendrá 4 secciones (2x2 grid)
+            # Total: 25 CPs * 4 secciones = 100 secciones
+            num_cp_cols = 5
+            num_cp_rows = 5
+            sections_per_cp = 4  # 2x2 grid
             data = []
 
-            for i in range(num_sections):
-                lon_min = np.random.uniform(-9.0, 2.5)
-                lat_min = np.random.uniform(36.0, 43.0)
+            center_lon = -3.7
+            center_lat = 40.4
+            cp_size = 0.1
+            section_size = cp_size / 2  # Cada sección es 1/4 del CP
 
-                # Polígono más pequeño (~5km x 5km)
-                polygon = box(
-                    lon_min,
-                    lat_min,
-                    lon_min + 0.05,
-                    lat_min + 0.05
-                )
+            section_id = 0
+            for cp_row in range(num_cp_rows):
+                for cp_col in range(num_cp_cols):
+                    # Base del CP
+                    cp_lon = center_lon + (cp_col * cp_size) - (num_cp_cols * cp_size / 2)
+                    cp_lat = center_lat + (cp_row * cp_size) - (num_cp_rows * cp_size / 2)
 
-                data.append({
-                    'seccion_censal': f"2807901{i:03d}",  # CUSEC ficticio
-                    'geometry': polygon
-                })
+                    # Crear 4 secciones dentro de este CP
+                    for sec_row in range(2):
+                        for sec_col in range(2):
+                            lon_min = cp_lon + (sec_col * section_size)
+                            lat_min = cp_lat + (sec_row * section_size)
+
+                            polygon = box(
+                                lon_min,
+                                lat_min,
+                                lon_min + section_size,
+                                lat_min + section_size
+                            )
+
+                            data.append({
+                                'seccion_censal': f"2807901{section_id:03d}",
+                                'geometry': polygon
+                            })
+
+                            section_id += 1
 
             gdf = gpd.GeoDataFrame(data, crs="EPSG:4326")
 
