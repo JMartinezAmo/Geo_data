@@ -1,0 +1,37 @@
+# GeoDemographics One - Requirements
+# Python 3.9+
+
+# Core Data Processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Geospatial Processing
+geopandas>=0.13.0
+shapely>=2.0.0
+pyproj>=3.5.0
+
+# HTTP Requests & API Integration
+requests>=2.31.0
+
+# Data Validation & Schemas
+pydantic>=2.0.0
+
+# Parquet Storage
+pyarrow>=12.0.0
+
+# Optional but recommended for performance
+# fastparquet>=2023.0.0  # Alternative Parquet engine
+
+# Optional: For advanced geospatial operations
+# fiona>=1.9.0  # GeoPandas dependency for reading various geo formats
+# rtree>=1.0.0  # Spatial indexing for faster operations
+
+# Development & Testing (optional)
+# pytest>=7.4.0
+# pytest-cov>=4.1.0
+# mypy>=1.4.0
+# black>=23.0.0
+# flake8>=6.0.0
+
+# Logging & Monitoring (optional)
+# loguru>=0.7.0  # Better logging alternative
